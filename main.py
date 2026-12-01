@@ -34,8 +34,21 @@ MIN_CHARS = 1
 MAX_CHARS = 1000
 
 
+REQUIRED_MARKERS = (
+    "UPGRADED ONE-PACK RAMEN",
+    "Broth boost:",
+    "Protein:",
+    "Veg:",
+    "Cook:",
+    "Build:",
+    "Variations:",
+    "Anti-soggy:",
+)
+
+
 def validate(text: str) -> None:
-    """Pre-write gate checks: non-empty string, 1-1000 characters, UTF-8."""
+    """Pre-write gate checks: non-empty string, 1-1000 characters, UTF-8,
+    all 8 required recipe sections present, and no stray blank lines."""
     if not isinstance(text, str):
         sys.exit("error: entry is not a string")
     if not text or not text.strip():
@@ -47,6 +60,18 @@ def validate(text: str) -> None:
         )
     # The file must decode as UTF-8; reject anything that cannot round-trip.
     text.encode("utf-8")
+    # Recipe structure: every required section marker must be present,
+    # so a later edit cannot silently drop a whole section.
+    for marker in REQUIRED_MARKERS:
+        if marker not in text:
+            sys.exit(f"error: entry is missing required section {marker!r}")
+    # No blank line at the start or end, and no two blank lines in a row.
+    lines = text.split("\n")
+    if not lines[0].strip() or not lines[-1].strip():
+        sys.exit("error: entry starts or ends with a blank line")
+    for i in range(len(lines) - 1):
+        if not lines[i].strip() and not lines[i + 1].strip():
+            sys.exit("error: entry has consecutive blank lines")
 
 
 def verify() -> None:
